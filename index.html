@@ -163,6 +163,38 @@
         });
       }
     })();
+    // حفظ واسترجاع جلسة الدخول تلقائياً لـ SABA OS (أندرويد وآيفون)
+    window.addEventListener("message", function (event) {
+      var data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "SABA_READY") {
+        try {
+          var saved = localStorage.getItem("saba_os_saved_session");
+          if (saved && event.source) {
+            var parsed = JSON.parse(saved);
+            if (parsed.email && parsed.pin) {
+              event.source.postMessage({
+                type: "SABA_AUTO_LOGIN",
+                email: parsed.email,
+                pin: parsed.pin
+              }, "*");
+            }
+          }
+        } catch (e) {}
+      } else if (data.type === "SABA_SAVE_SESSION") {
+        try {
+          localStorage.setItem("saba_os_saved_session", JSON.stringify({
+            email: data.email,
+            pin: data.pin
+          }));
+        } catch (e) {}
+      } else if (data.type === "SABA_CLEAR_SESSION") {
+        try {
+          localStorage.removeItem("saba_os_saved_session");
+        } catch (e) {}
+      }
+    });
   </script>
 </body>
 </html>
