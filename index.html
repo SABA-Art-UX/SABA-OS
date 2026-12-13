@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SABA OS</title>
+
+  <!-- PWA & Android Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1B365D">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- iOS (iPhone / iPad) Full-Screen App Settings -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SABA OS">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="icon" type="image/png" href="logo.png">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #1B365D;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    #appFrame {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      border: none;
+      display: block;
+      background: #F8FAFC;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #152347 0%, #1B365D 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 9999;
+      transition: opacity 0.35s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #splash img {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      object-fit: contain;
+      background: #FFFFFF;
+      padding: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #C59B27;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #setupNotice {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #152347;
+      color: #FFFFFF;
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 10000;
+    }
+    .notice-box {
+      max-width: 480px;
+      background: #FFFFFF;
+      color: #1E293B;
+      border-radius: 16px;
+      border-top: 5px solid #C59B27;
+      padding: 24px;
+      line-height: 1.8;
+    }
+    .notice-box code {
+      display: block;
+      background: #F1F5F9;
+      padding: 8px;
+      border-radius: 8px;
+      margin: 10px 0;
+      direction: ltr;
+      font-size: 12px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash">
+    <img src="logo.png" alt="SABA OS">
+    <div style="font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">SABA OS</div>
+    <div class="spinner"></div>
+  </div>
+
+  <div id="setupNotice">
+    <div class="notice-box">
+      <h2 style="color:#1B365D; margin-bottom:10px;">خطوة واحدة متبقية للتشغيل</h2>
+      <p>افتح ملف <b>index.html</b> واستبدل عبارة الرابط التجريبي برابط الـ Web App المباشر من Apps Script (الذي ينتهي بـ <b>/exec</b>):</p>
+      <code>https://script.google.com/macros/s/....../exec</code>
+      <p style="font-size:13px; color:#64748B;">تجد هذا الرابط في ورقة <b>Settings_Lists</b> أمام <b>Portal_WebApp_URL</b> أو من <b>Deploy ← Manage deployments</b>.</p>
+    </div>
+  </div>
+
+  <iframe id="appFrame" allow="clipboard-read; clipboard-write; camera; microphone" allowfullscreen></iframe>
+
+  <script>
+    // =========================================================================
+    // ضع هنا رابط الـ Web App المباشر من Google Apps Script (الذي ينتهي بـ /exec)
+    // ملاحظة: لا تضع رابط Google Sites هنا لأن Google Sites يمنع التضمين داخل iframe
+    // =========================================================================
+    var SABA_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwGDtyI9foZA8cV7-NAjhVeitqy9fQZeFfFFhyHeMY8DMu1-4orScNWAs9yAdebgQI8/exec";
+
+    (function () {
+      var frame = document.getElementById("appFrame");
+      var splash = document.getElementById("splash");
+      var notice = document.getElementById("setupNotice");
+
+      if (!SABA_WEB_APP_URL || SABA_WEB_APP_URL.indexOf("script.google.com") === -1) {
+        splash.style.display = "none";
+        notice.style.display = "flex";
+        return;
+      }
+
+      frame.src = SABA_WEB_APP_URL;
+
+      frame.addEventListener("load", function () {
+        setTimeout(function () {
+          splash.classList.add("hide");
+        }, 250);
+      });
+
+      // إخفاء شاشة التحميل تلقائياً كإجراء احتياطي بعد 6 ثوانٍ
+      setTimeout(function () {
+        splash.classList.add("hide");
+      }, 6000);
+
+      // تسجيل Service Worker لتفعيل زر "تثبيت التطبيق" على أندرويد
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
